@@ -148,6 +148,13 @@ unsafe fn set_bright(factor: u16) {
     VIDEO_HARDWARE.master_brightness.write(factor);
     VIDEO_HARDWARE.disp_b_master_bright.write(factor);
 }
+
+
+/// Utility function to easily fill a byte array with the contents from a file
+/// 
+/// It will open the file at `path`, then read whatever content is in it from `offset` onwards until it has fully filled `buffer`.
+/// 
+/// If it can not do exactly this (e.g. because the file is not found, the file is too short, etc.) it will return an error.
 #[inline(never)]
 #[link_section = ".text_itcm"]
 fn grab_in_file_bytes(
@@ -160,6 +167,8 @@ fn grab_in_file_bytes(
     read_all(buffer, &mut file)?;
     Ok(())
 }
+
+/// A utility function to trampoline relevant types into [`grab_in_file_bytes`]
 #[inline(always)]
 pub(crate) fn grab_in_file<T: bytemuck::NoUninit + bytemuck::AnyBitPattern>(
     path: &mut String,
@@ -341,7 +350,7 @@ pub unsafe extern "C" fn _start() {
         "13:",
         "mov r0, #0x04000000",
         "str r0, [r0, #0x208]",
-        "ldr r1, =10f", //dest
+        "ldr r1, =10f", //dest (now, let this one bake your noodle for a little bit. :P)
         "add r0, r1, 0x80", //source
         "add r2, r1, 0x14000", //limit
         "12:",
@@ -349,6 +358,9 @@ pub unsafe extern "C" fn _start() {
         "stmia r1!, {{r3-lr}}",
         "cmp r1, r2",
         "blt 12b",
+        "mov r0, #0",
+        "mcr p15, 0, r0, c7, c5, 0", //drain instruction cache
+        "mcr p15, 0, r0, c7, c6, 0", //drain data cache
 
         // Dev console trap, catches dev consoles.
         ".word 0, 0, 0, 0, 0, 0, 0, 0",

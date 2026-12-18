@@ -3,11 +3,12 @@
 
 use core::fmt::Debug;
 
+use crate::grab_in_file_bytes;
 use crate::{graphics::set_background, gui::GlobalData, AppArea, APP_AREA_START};
 use alloc::string::{String, ToString};
 use common::bootstrap::{BootInfoNTR, BootInfoTWL, BOOTINFO_MEM};
 use reboot_lib::autoboot_info::CONSOLE_INFO;
-use reboot_lib::fatfs_embedded::{self, fatfs::FileOptions};
+use reboot_lib::fatfs_embedded;
 use reboot_lib::scfg::{ClockSCFG, ExtSCFG, SCFG_HARDWARE};
 use reboot_lib::{DisplayControl, VideoPowerControl, VIDEO_HARDWARE};
 
@@ -72,19 +73,11 @@ pub fn setup_shared_mem(mem: &mut BootInfoTWL) {
         0x26, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x41, 0x41, 0x41, 0x31, 0x32, 0x33,
         0x34, 0x35, 0x36, 0x37, 0x38, 0x00, 0x00, 0x00, 0x3C,
     ];
-    let hw_info_data =
-        fatfs_embedded::open(&mut "nand:/SYS/HWINFO_S.dat".to_string(), FileOptions::Read)
-            .ok()
-            .and_then(|mut file| {
-                fatfs_embedded::seek(&mut file, 0x88).ok()?;
-                let mut buffer = [0u8; 24];
-                read_all(&mut buffer, &mut file).ok()?;
-                Some(buffer)
-            })
-            .unwrap_or(HWINFO_TEMPLATE);
-    mem.ntr.hardware_info = hw_info_data;
-}
 
+    if grab_in_file_bytes(&mut "nand:/SYS/HWINFO_S.dat".to_string(), &mut mem.ntr.hardware_info, 0x88).is_err() {
+        mem.ntr.hardware_info = HWINFO_TEMPLATE;
+    }
+}
 unsafe fn boot_unreturnable(
     r: &mut fatfs_embedded::fatfs::File,
     file_path: &str,
@@ -133,12 +126,14 @@ unsafe fn boot_unreturnable(
 
         if file_path.get(4..12) == Some(":/title/") {
             prv_path.push_str(&file_path[..30]);
-            pub_path.push_str(&file_path[..30]);
+            pub_path.push_str(&prv_path);
             prv_path.push_str("data/private.sav");
             pub_path.push_str("data/public.sav");
         } else {
-            prv_path.push_str(&file_path[..file_path.len() - 3]);
-            pub_path.push_str(&file_path[..file_path.len() - 3]);
+            for _ in 0..3 {
+                prv_path.pop();
+                pub_path.pop();
+            }
             prv_path.push_str("prv");
             pub_path.push_str("pub");
         }
