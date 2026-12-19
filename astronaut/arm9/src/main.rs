@@ -361,13 +361,13 @@ pub unsafe extern "C" fn _start() {
         "mov r0, #0",
         "mcr p15, 0, r0, c7, c5, 0", //invalidate instruction cache
         "mcr p15, 0, r0, c7, c6, 0", //invalidate data cache
-        "mcr p15, 0, r0, c7, c10, 0", //drain/flush write buffer
+        "mcr p15, 0, r0, c7, c10, 4", //drain/flush write buffer
         
 
         // Dev console trap, catches dev consoles. (This is also where 10f appears!)
         ".word 0, 0, 0, 0, 0, 0, 0, 0",
         ".word 0, 0, 0, 0, 0, 0, 0, 0",
-        "b 13b",
+        "b 13b", // this is only executed by dev consoles, retail consoles will pass by this due to the offset of the TMD Buffer
         ".word 0, 0, 0, 0, 0, 0, 0, 0",
         ".word 0, 0, 0, 0, 0",
         // turn off interrupts via the IME register (entrypoint for retail consoles)
