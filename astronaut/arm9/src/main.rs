@@ -359,10 +359,12 @@ pub unsafe extern "C" fn _start() {
         "cmp r1, r2",
         "blt 12b",
         "mov r0, #0",
-        "mcr p15, 0, r0, c7, c5, 0", //drain instruction cache
-        "mcr p15, 0, r0, c7, c6, 0", //drain data cache
+        "mcr p15, 0, r0, c7, c5, 0", //invalidate instruction cache
+        "mcr p15, 0, r0, c7, c6, 0", //invalidate data cache
+        "mcr p15, 0, r0, c7, c10, 0", //drain/flush write buffer
+        
 
-        // Dev console trap, catches dev consoles.
+        // Dev console trap, catches dev consoles. (This is also where 10f appears!)
         ".word 0, 0, 0, 0, 0, 0, 0, 0",
         ".word 0, 0, 0, 0, 0, 0, 0, 0",
         "b 13b",
